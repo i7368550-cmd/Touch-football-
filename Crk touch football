@@ -1,0 +1,872 @@
+--==========================================================
+-- TOUCH FOOTBALL | HYPER EDITION + LONG DISTANCE AIM
+--==========================================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+--==========================================================
+-- 1. BUILD UI
+--==========================================================
+
+local oldGui = PlayerGui:FindFirstChild("TouchFootballUI")
+if oldGui then oldGui:Destroy() end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TouchFootballUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+-- CRK LOGO (BLUE BORDER, NORMAL TEXT)
+
+local LogoBtn = Instance.new("TextButton")
+LogoBtn.Parent = ScreenGui
+LogoBtn.Size = UDim2.new(0,45,0,45)
+LogoBtn.Position = UDim2.new(0,15,0,15)
+LogoBtn.BackgroundColor3 = Color3.fromRGB(20,20,20)
+LogoBtn.Text = "CRK"
+LogoBtn.TextColor3 = Color3.fromRGB(255,255,255)
+LogoBtn.Font = Enum.Font.Gotham
+LogoBtn.TextSize = 14
+
+local logoCorner = Instance.new("UICorner")
+logoCorner.CornerRadius = UDim.new(1,0)
+logoCorner.Parent = LogoBtn
+
+local logoStroke = Instance.new("UIStroke")
+logoStroke.Color = Color3.fromRGB(0,120,255)
+logoStroke.Thickness = 2
+logoStroke.Parent = LogoBtn
+
+-- MAIN FRAME
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.Size = UDim2.new(0,380,0,240)
+MainFrame.Position = UDim2.new(0.5,-190,0.5,-120)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15,15,15)
+MainFrame.Visible = false
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0,6)
+mainCorner.Parent = MainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(60,60,60)
+mainStroke.Thickness = 1
+mainStroke.Parent = MainFrame
+
+-- TITLE BAR
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Parent = MainFrame
+TitleBar.Size = UDim2.new(1,0,0,28)
+TitleBar.BackgroundColor3 = Color3.fromRGB(25,25,25)
+TitleBar.BorderSizePixel = 0
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0,6)
+titleCorner.Parent = TitleBar
+
+local TitleText = Instance.new("TextLabel")
+TitleText.Parent = TitleBar
+TitleText.Size = UDim2.new(1,-15,1,0)
+TitleText.Position = UDim2.new(0,10,0,0)
+TitleText.BackgroundTransparency = 1
+TitleText.Text = "Touch Football | Hyper Edition"
+TitleText.TextColor3 = Color3.fromRGB(255,50,50)
+TitleText.TextXAlignment = Enum.TextXAlignment.Left
+TitleText.Font = Enum.Font.GothamBold
+TitleText.TextSize = 12
+
+-- SIDEBAR
+
+local Sidebar = Instance.new("Frame")
+Sidebar.Parent = MainFrame
+Sidebar.Size = UDim2.new(0,85,1,-28)
+Sidebar.Position = UDim2.new(0,0,0,28)
+Sidebar.BackgroundColor3 = Color3.fromRGB(20,20,20)
+Sidebar.BorderSizePixel = 0
+
+local sidebarLayout = Instance.new("UIListLayout")
+sidebarLayout.Parent = Sidebar
+sidebarLayout.SortOrder = Enum.SortOrder.LayoutOrder
+sidebarLayout.Padding = UDim.new(0,4)
+
+local sidebarPadding = Instance.new("UIPadding")
+sidebarPadding.Parent = Sidebar
+sidebarPadding.PaddingTop = UDim.new(0,8)
+
+-- CONTENT
+
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Parent = MainFrame
+ContentFrame.Size = UDim2.new(1,-90,1,-34)
+ContentFrame.Position = UDim2.new(0,88,0,32)
+ContentFrame.BackgroundTransparency = 1
+
+-- LOGO OPEN/CLOSE
+
+local isOpen = false
+
+LogoBtn.MouseButton1Click:Connect(function()
+    isOpen = not isOpen
+    MainFrame.Visible = isOpen
+end)
+
+-- DRAG MAIN LOGO
+
+local dragging, dragStart, startPos
+
+LogoBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPos = LogoBtn.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+LogoBtn.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch then
+
+        if dragging then
+            local delta = input.Position - dragStart
+
+            LogoBtn.Position = UDim2.new(
+                startPos.X.Scale,
+                startPos.X.Offset + delta.X,
+                startPos.Y.Scale,
+                startPos.Y.Offset + delta.Y
+            )
+        end
+    end
+end)
+
+--==========================================================
+-- 2. UI HELPERS
+--==========================================================
+
+local pages = {}
+
+local function CreateTab(name,order)
+
+    local TabBtn = Instance.new("TextButton")
+    TabBtn.Parent = Sidebar
+    TabBtn.Size = UDim2.new(1,0,0,28)
+    TabBtn.BackgroundColor3 = Color3.fromRGB(30,30,30)
+    TabBtn.Text = "  " .. name
+    TabBtn.TextColor3 = Color3.fromRGB(200,200,200)
+    TabBtn.Font = Enum.Font.GothamSemibold
+    TabBtn.TextSize = 11
+    TabBtn.TextXAlignment = Enum.TextXAlignment.Left
+    TabBtn.BorderSizePixel = 0
+    TabBtn.LayoutOrder = order
+
+    local Page = Instance.new("ScrollingFrame")
+    Page.Parent = ContentFrame
+    Page.Size = UDim2.new(1,0,1,0)
+    Page.BackgroundTransparency = 1
+    Page.BorderSizePixel = 0
+    Page.ScrollBarThickness = 2
+    Page.Visible = false
+    Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    Page.CanvasSize = UDim2.new(0,0,0,0)
+
+    local pageLayout = Instance.new("UIListLayout")
+    pageLayout.Parent = Page
+    pageLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    pageLayout.Padding = UDim.new(0,4)
+
+    pages[name] = Page
+
+    TabBtn.MouseButton1Click:Connect(function()
+
+        for _,p in pairs(pages) do
+            p.Visible = false
+        end
+
+        for _,b in pairs(Sidebar:GetChildren()) do
+            if b:IsA("TextButton") then
+                b.BackgroundColor3 = Color3.fromRGB(30,30,30)
+            end
+        end
+
+        Page.Visible = true
+        TabBtn.BackgroundColor3 = Color3.fromRGB(45,45,45)
+
+    end)
+
+    return Page
+end
+
+local function CreateButton(parent,text,callback)
+
+    local btn = Instance.new("TextButton")
+    btn.Parent = parent
+    btn.Size = UDim2.new(1,0,0,26)
+    btn.BackgroundColor3 = Color3.fromRGB(25,25,25)
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 11
+    btn.BorderSizePixel = 0
+
+    btn.MouseButton1Click:Connect(callback)
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0,4)
+    c.Parent = btn
+
+    return btn
+end
+
+local function CreateToggle(parent,text,default,callback)
+
+    local btn = Instance.new("TextButton")
+    btn.Parent = parent
+    btn.Size = UDim2.new(1,0,0,26)
+    btn.BackgroundColor3 = Color3.fromRGB(25,25,25)
+    btn.Text = text .. (default and " [ON]" or " [OFF]")
+    btn.TextColor3 = Color3.fromRGB(255,255,255)
+    btn.Font = Enum.Font.Gotham
+    btn.TextSize = 11
+    btn.BorderSizePixel = 0
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0,4)
+    c.Parent = btn
+
+    local state = default
+
+    btn.MouseButton1Click:Connect(function()
+
+        state = not state
+
+        btn.Text = text .. (state and " [ON]" or " [OFF]")
+
+        btn.TextColor3 = state
+            and Color3.fromRGB(0,255,0)
+            or Color3.fromRGB(255,255,255)
+
+        callback(state)
+
+    end)
+
+    return btn
+end
+
+-- THREE TABS
+
+local TabMain = CreateTab("Main",1)
+local TabScore = CreateTab("Auto Score",2)
+local TabAim = CreateTab("Aim",3)
+
+for _,child in pairs(Sidebar:GetChildren()) do
+    if child:IsA("TextButton") and child.Text == "  Main" then
+        child.BackgroundColor3 = Color3.fromRGB(45,45,45)
+        pages["Main"].Visible = true
+        break
+    end
+end
+
+--==========================================================
+-- 3. CORE LOGIC
+--==========================================================
+
+local GoalAPos = Vector3.new(-213.625,8,117.228)
+local GoalBPos = Vector3.new(84.711,36,6.996)
+
+local function GetBall()
+
+    local footballField = workspace:FindFirstChild("FootballField")
+
+    if footballField then
+        return footballField:FindFirstChild("SoccerBall")
+    end
+
+    return nil
+end
+
+local function FireKickBall(ball,targetPos,velocity)
+
+    if not ball then return end
+
+    local args = {
+        ball.Position,
+        targetPos,
+        velocity,
+        0,
+        "djhtelkds"
+    }
+
+    ReplicatedStorage.KickBall:FireServer(unpack(args))
+end
+
+local function FireGoal(team)
+
+    if ReplicatedStorage:FindFirstChild("GoalEvent") then
+        ReplicatedStorage.GoalEvent:FireServer(team)
+    end
+end
+
+local powerShotEnabled = false
+local forceNetA = false
+local forceNetB = false
+
+--==========================================================
+-- 4. PROXIMITY TOUCH SYSTEM
+--==========================================================
+
+local isOnCooldown = false
+local touchDistance = 6
+
+RunService.Heartbeat:Connect(function()
+
+    if isOnCooldown then return end
+
+    local char = LocalPlayer.Character
+
+    if not char or not char:FindFirstChild("HumanoidRootPart") then
+        return
+    end
+
+    local ball = GetBall()
+
+    if not ball then return end
+
+    local distance =
+        (char.HumanoidRootPart.Position - ball.Position).Magnitude
+
+    if distance <= touchDistance then
+
+        isOnCooldown = true
+
+        task.wait(0.4)
+
+        isOnCooldown = false
+
+        if forceNetA or forceNetB then
+
+            local target = forceNetA and GoalAPos or GoalBPos
+            local dir = (target - ball.Position).Unit
+
+            FireKickBall(ball,target,dir * 1500)
+
+            return
+        end
+
+        if powerShotEnabled then
+
+            local root = char.HumanoidRootPart
+            local dir = root.CFrame.LookVector
+
+            FireKickBall(
+                ball,
+                ball.Position + (dir * 50),
+                dir * 500
+            )
+
+        end
+    end
+end)
+
+--==========================================================
+-- 5. MAIN TAB
+--==========================================================
+
+CreateButton(TabMain,"Spawn Bring Ball Logo",function()
+
+    if ScreenGui:FindFirstChild("MiniBringLogo") then
+        return
+    end
+
+    -- BB LOGO (RED BORDER, NORMAL TEXT)
+
+    local MiniBringLogo = Instance.new("TextButton")
+    MiniBringLogo.Name = "MiniBringLogo"
+    MiniBringLogo.Parent = ScreenGui
+    MiniBringLogo.Size = UDim2.new(0,45,0,45)
+    MiniBringLogo.Position = UDim2.new(0.8,0,0.5,0)
+    MiniBringLogo.BackgroundColor3 = Color3.fromRGB(20,20,20)
+
+    MiniBringLogo.Text = "BB"
+    MiniBringLogo.TextColor3 = Color3.fromRGB(255,255,255)
+    MiniBringLogo.Font = Enum.Font.Gotham
+    MiniBringLogo.TextSize = 14
+
+    local mCorner = Instance.new("UICorner")
+    mCorner.CornerRadius = UDim.new(1,0)
+    mCorner.Parent = MiniBringLogo
+
+    local mStroke = Instance.new("UIStroke")
+    mStroke.Color = Color3.fromRGB(255,0,0)
+    mStroke.Thickness = 2
+    mStroke.Parent = MiniBringLogo
+
+    -- DRAG BB LOGO
+
+    local mDragging,mDragStart,mStartPos
+
+    MiniBringLogo.InputBegan:Connect(function(input)
+
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+            mDragging = true
+            mDragStart = input.Position
+            mStartPos = MiniBringLogo.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    mDragging = false
+                end
+            end)
+        end
+    end)
+
+    MiniBringLogo.InputChanged:Connect(function(input)
+
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+            if mDragging then
+
+                local delta = input.Position - mDragStart
+
+                MiniBringLogo.Position = UDim2.new(
+                    mStartPos.X.Scale,
+                    mStartPos.X.Offset + delta.X,
+                    mStartPos.Y.Scale,
+                    mStartPos.Y.Offset + delta.Y
+                )
+
+            end
+        end
+    end)
+
+    local clickCooldown = false
+
+    MiniBringLogo.MouseButton1Click:Connect(function()
+
+        if clickCooldown then return end
+
+        clickCooldown = true
+
+        task.wait(0.2)
+
+        local ball = GetBall()
+
+        if ball and LocalPlayer.Character
+        and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+
+            local root = LocalPlayer.Character.HumanoidRootPart
+
+            FireKickBall(ball,root.Position,Vector3.new(0,0,0))
+
+            task.wait(0.1)
+
+            ball.CFrame = root.CFrame
+        end
+
+        clickCooldown = false
+
+    end)
+
+end)
+
+CreateButton(TabMain,"Remove Bring Ball Logo",function()
+
+    local miniLogo = ScreenGui:FindFirstChild("MiniBringLogo")
+
+    if miniLogo then
+        miniLogo:Destroy()
+    end
+
+end)
+
+CreateButton(TabMain,"Teleport TO Ball",function()
+
+    local ball = GetBall()
+
+    if ball and LocalPlayer.Character
+    and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+
+        LocalPlayer.Character.HumanoidRootPart.CFrame =
+            ball.CFrame + Vector3.new(0,3,0)
+
+    end
+
+end)
+
+local freezeLoop = false
+
+CreateToggle(TabMain,"Freeze Ball (Lock)",false,function(state)
+
+    freezeLoop = state
+
+    task.spawn(function()
+
+        while freezeLoop do
+
+            local ball = GetBall()
+
+            if ball then
+                FireKickBall(ball,ball.Position,Vector3.new(0,0,0))
+            end
+
+            task.wait(0.05)
+
+        end
+
+    end)
+
+end)
+
+CreateButton(TabMain,"Destroy Ball (Void)",function()
+
+    local ball = GetBall()
+
+    if ball then
+
+        local voidPos = Vector3.new(
+            ball.Position.X,
+            -5000,
+            ball.Position.Z
+        )
+
+        FireKickBall(ball,voidPos,Vector3.new(0,-500,0))
+
+    end
+
+end)
+
+--==========================================================
+-- 6. AUTO SCORE TAB
+--==========================================================
+
+CreateButton(TabScore,"Instant Score Net A",function()
+
+    local ball = GetBall()
+
+    if ball then
+
+        FireKickBall(ball,GoalAPos,Vector3.new(0,0,0))
+
+        task.wait(0.1)
+
+        FireGoal("A")
+
+    end
+
+end)
+
+CreateButton(TabScore,"Instant Score Net B",function()
+
+    local ball = GetBall()
+
+    if ball then
+
+        FireKickBall(ball,GoalBPos,Vector3.new(0,0,0))
+
+        task.wait(0.1)
+
+        FireGoal("B")
+
+    end
+
+end)
+
+--==========================================================
+-- 7. AIM TAB | LONG DISTANCE TRAJECTORY VISUALIZER
+--==========================================================
+
+local AIM_MAX_TIME = 8
+local AIM_STEPS = 100
+local AIM_MIN_SPEED = 8
+local AIM_UPDATE_RATE = 0.08
+
+local AIM_LINE_COLOR = Color3.fromRGB(0,170,255)
+local AIM_MARKER_COLOR = Color3.fromRGB(255,0,0)
+
+local aimEnabled = false
+local aimParts = {}
+local aimMarker = nil
+
+-- CREATE REUSABLE LINE PARTS
+
+local function CreateAimParts()
+
+    if #aimParts > 0 then return end
+
+    for i = 1,AIM_STEPS do
+
+        local part = Instance.new("Part")
+
+        part.Name = "CRK_AimLine"
+        part.Anchored = true
+        part.CanCollide = false
+        part.CanTouch = false
+        part.CanQuery = false
+
+        part.Material = Enum.Material.Neon
+        part.Color = AIM_LINE_COLOR
+
+        part.Size = Vector3.new(0.13,0.13,1)
+        part.Transparency = 1
+
+        part.Parent = workspace
+
+        aimParts[i] = part
+
+    end
+
+    aimMarker = Instance.new("Part")
+
+    aimMarker.Name = "CRK_AimLandingMarker"
+    aimMarker.Shape = Enum.PartType.Ball
+    aimMarker.Size = Vector3.new(0.55,0.55,0.55)
+
+    aimMarker.Anchored = true
+    aimMarker.CanCollide = false
+    aimMarker.CanTouch = false
+    aimMarker.CanQuery = false
+
+    aimMarker.Material = Enum.Material.Neon
+    aimMarker.Color = AIM_MARKER_COLOR
+    aimMarker.Transparency = 1
+
+    aimMarker.Parent = workspace
+
+end
+
+-- HIDE VISUALS
+
+local function HideAim()
+
+    for _,part in ipairs(aimParts) do
+        part.Transparency = 1
+    end
+
+    if aimMarker then
+        aimMarker.Transparency = 1
+    end
+
+end
+
+-- REMOVE VISUALS
+
+local function RemoveAimParts()
+
+    for _,part in ipairs(aimParts) do
+        part:Destroy()
+    end
+
+    table.clear(aimParts)
+
+    if aimMarker then
+        aimMarker:Destroy()
+        aimMarker = nil
+    end
+
+end
+
+-- PREDICT BALL TRAJECTORY
+
+local function UpdateAim()
+
+    if not aimEnabled then
+        HideAim()
+        return
+    end
+
+    local ball = GetBall()
+
+    if not ball or not ball:IsA("BasePart") then
+        HideAim()
+        return
+    end
+
+    local velocity = ball.AssemblyLinearVelocity
+
+    if velocity.Magnitude < AIM_MIN_SPEED then
+        HideAim()
+        return
+    end
+
+    CreateAimParts()
+
+    local position = ball.Position
+    local currentVelocity = velocity
+
+    local previousPosition = position
+    local timeStep = AIM_MAX_TIME / AIM_STEPS
+
+    local rayParams = RaycastParams.new()
+
+    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+    local ignoreList = {ball}
+
+    for _,player in ipairs(Players:GetPlayers()) do
+
+        if player.Character then
+            table.insert(ignoreList,player.Character)
+        end
+
+    end
+
+    rayParams.FilterDescendantsInstances = ignoreList
+
+    local usedParts = 0
+    local landingPosition = nil
+
+    for i = 1,AIM_STEPS do
+
+        currentVelocity =
+            currentVelocity +
+            Vector3.new(0,-workspace.Gravity,0) * timeStep
+
+        local nextPosition =
+            previousPosition + currentVelocity * timeStep
+
+        local result = workspace:Raycast(
+            previousPosition,
+            nextPosition - previousPosition,
+            rayParams
+        )
+
+        if result then
+
+            usedParts += 1
+
+            local part = aimParts[usedParts]
+
+            local distance =
+                (result.Position - previousPosition).Magnitude
+
+            part.Size = Vector3.new(0.13,0.13,distance)
+
+            part.CFrame = CFrame.lookAt(
+                (previousPosition + result.Position) / 2,
+                result.Position
+            )
+
+            part.Transparency = 0
+
+            landingPosition = result.Position
+
+            break
+
+        end
+
+        usedParts += 1
+
+        local part = aimParts[usedParts]
+
+        local distance =
+            (nextPosition - previousPosition).Magnitude
+
+        part.Size = Vector3.new(0.13,0.13,distance)
+
+        part.CFrame = CFrame.lookAt(
+            (previousPosition + nextPosition) / 2,
+            nextPosition
+        )
+
+        part.Transparency = 0
+
+        previousPosition = nextPosition
+        landingPosition = nextPosition
+
+    end
+
+    -- HIDE UNUSED SEGMENTS
+
+    for i = usedParts + 1,#aimParts do
+        aimParts[i].Transparency = 1
+    end
+
+    -- LANDING MARKER
+
+    if landingPosition and aimMarker then
+
+        aimMarker.Position = landingPosition
+        aimMarker.Transparency = 0
+
+    elseif aimMarker then
+
+        aimMarker.Transparency = 1
+
+    end
+
+end
+
+-- AIM TOGGLE
+
+CreateToggle(TabAim,"Long Distance Aim Guide",false,function(state)
+
+    aimEnabled = state
+
+    if state then
+
+        CreateAimParts()
+
+        print("[CRK] Aim Guide Enabled")
+
+    else
+
+        HideAim()
+
+        print("[CRK] Aim Guide Disabled")
+
+    end
+
+end)
+
+-- AIM UPDATE LOOP
+
+local aimTimer = 0
+
+RunService.RenderStepped:Connect(function(deltaTime)
+
+    if not aimEnabled then return end
+
+    aimTimer += deltaTime
+
+    if aimTimer >= AIM_UPDATE_RATE then
+
+        aimTimer = 0
+
+        UpdateAim()
+
+    end
+
+end)
+
+-- CLEANUP WHEN GUI IS REMOVED
+
+ScreenGui.Destroying:Connect(function()
+    aimEnabled = false
+    RemoveAimParts()
+end)
+
+--==========================================================
+-- FINISHED
+--==========================================================
+
+print("[HYPER] Touch Football + Aim Tab Loaded")
